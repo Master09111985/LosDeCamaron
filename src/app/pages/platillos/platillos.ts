@@ -4,8 +4,10 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatIconModule } from '@angular/material/icon';
 
 import { PlatilloService } from '../../services/platillo.service';
+import { CategoriaService } from '../../services/categoria.service';
 import { ToastService } from '../../services/toast.service';
 import { Platillo } from '../../interfaces/platillo.interface';
+import { Categoria } from '../../interfaces/categoria.interface';
 
 @Component({
   selector: 'app-platillos',
@@ -16,10 +18,12 @@ import { Platillo } from '../../interfaces/platillo.interface';
 })
 export class Platillos implements OnInit {
   private platilloService = inject(PlatilloService);
+  private categoriaService = inject(CategoriaService);
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
 
   platillos = signal<Platillo[]>([]);
+  categorias = signal<Categoria[]>([]);
   loading = signal<boolean>(true);
   guardando = signal<boolean>(false);
   modalAbierto = signal<boolean>(false);
@@ -27,16 +31,18 @@ export class Platillos implements OnInit {
 
   // Variables para la imagen
   fotoSeleccionada: File | null = null;
-  fotoPrevia = signal<string | null>(null); 
+  fotoPrevia = signal<string | null>(null);
 
-  // Buscador
+  // Buscador (busca por nombre, código o categoría)
   terminoBusqueda = signal<string>('');
   platillosFiltrados = computed(() => {
     const termino = this.terminoBusqueda().toLowerCase();
     const lista = this.platillos();
     if (!termino) return lista;
-    return lista.filter(p => 
-      p.nombre.toLowerCase().includes(termino) || p.codigo.toLowerCase().includes(termino)
+    return lista.filter(p =>
+      p.nombre.toLowerCase().includes(termino) ||
+      p.codigo.toLowerCase().includes(termino) ||
+      (p.categoriaNombre?.toLowerCase().includes(termino) ?? false)
     );
   });
 
@@ -44,11 +50,13 @@ export class Platillos implements OnInit {
     nombre: ['', [Validators.required, Validators.maxLength(150), Validators.minLength(3)]],
     descripcion: [''],
     precio: [null, [Validators.required, Validators.min(0.01)]],
+    idCategoria: [null],
     estado: [true]
   });
 
   ngOnInit() {
     this.cargarDatos();
+    this.cargarCategorias();
   }
 
   cargarDatos(): void {
@@ -62,6 +70,17 @@ export class Platillos implements OnInit {
         console.error(err);
         this.toastService.showError('Error al cargar los platillos');
         this.loading.set(false);
+      }
+    });
+  }
+
+  cargarCategorias(): void {
+    this.categoriaService.getCategoriasActivas().subscribe({
+      next: (data) => {
+        this.categorias.set(data);
+      },
+      error: (err) => {
+        console.error('Error al cargar las categorías', err);
       }
     });
   }
@@ -84,12 +103,13 @@ export class Platillos implements OnInit {
         nombre: platillo.nombre,
         descripcion: platillo.descripcion,
         precio: platillo.precio,
+        idCategoria: platillo.idCategoria ?? null,
         estado: platillo.estado
       });
       this.fotoPrevia.set(this.obtenerRutaImagen(platillo.fotoUrl));
     } else {
       this.platilloEditando.set(null);
-      this.platilloForm.reset({ estado: true });
+      this.platilloForm.reset({ estado: true, idCategoria: null });
       this.fotoPrevia.set(null);
     }
 
@@ -136,13 +156,17 @@ export class Platillos implements OnInit {
     formData.append('descripcion', formValue.descripcion || '');
     formData.append('precio', formValue.precio.toString());
 
+    if (formValue.idCategoria !== null && formValue.idCategoria !== '' && formValue.idCategoria !== undefined) {
+      formData.append('idCategoria', formValue.idCategoria.toString());
+    }
+
     if (this.fotoSeleccionada) {
       formData.append('foto', this.fotoSeleccionada);
     }
 
     if (platilloEditando) {
       formData.append('id', platilloEditando.id.toString());
-      formData.append('estado', formValue.estado ? 'true' : 'false'); 
+      formData.append('estado', formValue.estado ? 'true' : 'false');
 
       this.platilloService.actualizarPlatillo(platilloEditando.id, formData).subscribe({
         next: () => {

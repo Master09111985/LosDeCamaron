@@ -5,12 +5,14 @@ import { MatIconModule } from '@angular/material/icon';
 
 import { environment } from '../../../environments/environment';
 import { Platillo } from '../../interfaces/platillo.interface';
+import { Categoria } from '../../interfaces/categoria.interface';
 import { CrearComandaDto, CrearComandaDetalleDto } from '../../interfaces/comanda.interface';
 import { Cliente } from '../../interfaces/cliente.interface';
 import { Plataforma } from '../../interfaces/plataforma.interface';
 
 import { ClienteService } from '../../services/cliente.service';
 import { PlatilloService } from '../../services/platillo.service';
+import { CategoriaService } from '../../services/categoria.service';
 import { ComandaService } from '../../services/comanda.service';
 import { ToastService } from '../../services/toast.service';
 import { PlataformaService } from '../../services/plataforma.service';
@@ -41,6 +43,7 @@ export class Comandas implements OnInit {
 
   private clienteService = inject(ClienteService);
   private platilloService = inject(PlatilloService);
+  private categoriaService = inject(CategoriaService);
   private comandaService = inject(ComandaService);
   private toastService = inject(ToastService);
   private plataformaService = inject(PlataformaService);
@@ -52,9 +55,19 @@ export class Comandas implements OnInit {
   buscandoCliente = signal<boolean>(false);
   
   menuPlatillos = signal<Platillo[]>([]);
+  categorias = signal<Categoria[]>([]);
+  categoriaSeleccionada = signal<number | null>(null);
   plataformas = signal<Plataforma[]>([]);
   cargando = signal<boolean>(false);
   guardando = signal<boolean>(false);
+
+  // FILTRO REACTIVO DE PLATILLOS POR CATEGORÍA
+  platillosFiltrados = computed(() => {
+    const catId = this.categoriaSeleccionada();
+    const todos = this.menuPlatillos();
+    if (catId === null) return todos;
+    return todos.filter(p => p.idCategoria === catId);
+  });
 
   // SELECCIÓN DE PLATOS
   platosDisponibles = signal<number[]>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
@@ -88,6 +101,10 @@ export class Comandas implements OnInit {
     this.escucharCambiosTipoPedido();
   }
 
+  seleccionarCategoria(id: number | null): void {
+    this.categoriaSeleccionada.set(id);
+  }
+
   seleccionarPlato(numero: number): void {
     this.platoActivo.set(numero);
   }
@@ -109,6 +126,11 @@ export class Comandas implements OnInit {
         this.toastService.showError('Error al cargar el menu de platillos');
         this.cargando.set(false);
       }
+    });
+
+    this.categoriaService.getCategoriasActivas().subscribe({
+      next: (data) => this.categorias.set(data),
+      error: (err) => console.error('Error al cargar categorías', err)
     });
 
     this.plataformaService.getPlataformasActivas().subscribe({

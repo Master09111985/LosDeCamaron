@@ -11,7 +11,7 @@
                 <mat-icon class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-base">search</mat-icon>
                 <input 
                     type="text" 
-                    placeholder="Buscar por nombre o código..."
+                    placeholder="Buscar por nombre, código o categoría..."
                     (input)="actualizarBusqueda($event)"
                     class="bg-[#111] border border-gray-800 rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-colors text-white w-64 md:w-72 shadow-inner">
             </div>
@@ -41,6 +41,7 @@
                             <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-16">Foto</th>
                             <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-24">Código</th>
                             <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Nombre</th>
+                            <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Categoría</th>
                             <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest text-right">Precio</th>
                             <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-32">Estado</th>
                             <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-40 text-right">Acciones</th>
@@ -49,7 +50,7 @@
                     <tbody class="divide-y divide-gray-800">
                         @if (platillosFiltrados().length === 0) {
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                                <td colspan="7" class="px-6 py-12 text-center text-gray-500">
                                     <div class="flex flex-col items-center justify-center text-gray-500">
                                         <mat-icon class="text-base mb-4 opacity-50">restaurant_menu</mat-icon>
                                         <p class="text-lg">No se encontraron platillos</p>
@@ -74,6 +75,15 @@
                                 <td class="px-6 py-4 text-sm font-medium text-white">
                                     {{ platillo.nombre }}
                                     <p class="text-xs text-gray-500 font-normal truncate max-w-xs">{{ platillo.descripcion }}</p>
+                                </td>
+                                <td class="px-6 py-4">
+                                    @if (platillo.categoriaNombre) {
+                                        <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                                            {{ platillo.categoriaNombre }}
+                                        </span>
+                                    } @else {
+                                        <span class="text-xs text-gray-500 italic">Sin categoría</span>
+                                    }
                                 </td>
                                 <td class="px-6 py-4 text-sm font-black text-emerald-400 text-right">{{ platillo.precio | currency }}</td>
                                 <td class="px-6 py-4">
@@ -176,6 +186,18 @@
                             @if (platilloForm.get('nombre')?.invalid && platilloForm.get('nombre')?.touched) {
                                 <p class="text-red-500 text-xs mt-1.5">El nombre es obligatorio (Min 3 letras).</p>
                             }
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Categoría</label>
+                            <select 
+                                formControlName="idCategoria"
+                                class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-blue-600 transition-colors text-white">
+                                <option [ngValue]="null">Sin categoría</option>
+                                @for (cat of categorias(); track cat.id) {
+                                    <option [ngValue]="cat.id">{{ cat.nombre }}</option>
+                                }
+                            </select>
                         </div>
 
                         <div>
