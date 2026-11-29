@@ -66,6 +66,7 @@ export class Caja implements OnInit {
 
   turnoActual = signal<any | null>(null);
   ticketGenerado = signal<any | null>(null);
+  requiereAperturaPosterior = signal<boolean>(false);
   
   // Modales
   modalApertura = signal<boolean>(false);
@@ -128,13 +129,14 @@ export class Caja implements OnInit {
       next: (turno: any) => {
         console.log('Turno encontrado en BD:', turno);
         
-        // 1. Detectar el ID sin importar si viene como id, Id, turnoId o TurnoId
+        // 1. Detectar el ID y la fecha sin importar mayúsculas/minúsculas de C#
         const idTurno = turno?.id ?? turno?.Id ?? turno?.turnoId ?? turno?.TurnoId;
+        const fechaApertura = turno?.fechaApertura ?? turno?.FechaApertura;
 
         // Validamos que sea un objeto de turno real
         if (turno && idTurno) {
-          // 2. Normalizar el objeto para que siempre tenga la propiedad 'id' en minúscula
-          const turnoNormalizado = { ...turno, id: idTurno };
+          // 2. Normalizar el objeto
+          const turnoNormalizado = { ...turno, id: idTurno, fechaApertura };
 
           this.turnoActual.set(turnoNormalizado);
           this.cargarComandas();
@@ -161,7 +163,6 @@ export class Caja implements OnInit {
     this.cargando.set(true);
     this.comandaService.getComandas().subscribe({
       next: (comandas: any[]) => {
-        // Filtramos las que vienen directamente para cobro (ahora estatus 2 pasa directo de comandas o de kds)
         const entregadas: ComandaDto[] = comandas
           .filter(c => c.estado === 'Entregado')
           .map(c => ({
@@ -193,7 +194,43 @@ export class Caja implements OnInit {
   }
 
   // ==========================================
-  // LÓGICA REACTIVA (COMPUTEDS)
+  // VALIDACIÓN DE CIERRE DIARIO (COMPUTEDS)
+  // ==========================================
+  turnoEsDeDiaAnterior = computed(() => {
+    const turno = this.turnoActual();
+    if (!turno || !turno.fechaApertura) return false;
+
+    const apertura = new Date(turno.fechaApertura);
+    if (isNaN(apertura.getTime())) return false;
+
+    const hoy = new Date();
+    const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    const inicioApertura = new Date(apertura.getFullYear(), apertura.getMonth(), apertura.getDate());
+
+    return inicioApertura < inicioHoy;
+  });
+
+  fechaCierreCorrespondiente = computed(() => {
+    const turno = this.turnoActual();
+    if (!turno || !turno.fechaApertura) return new Date();
+
+    if (this.turnoEsDeDiaAnterior()) {
+      const apertura = new Date(turno.fechaApertura);
+      // 23:59:59 del mismo día en que se abrió el turno olvidado
+      return new Date(apertura.getFullYear(), apertura.getMonth(), apertura.getDate(), 23, 59, 59);
+    }
+
+    return new Date();
+  });
+
+  // Formatea fecha local como "YYYY-MM-DDTHH:mm:ss" sin desplazarla a UTC
+  private formatearFechaLocalISO(fecha: Date): string {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${fecha.getFullYear()}-${pad(fecha.getMonth() + 1)}-${pad(fecha.getDate())}T${pad(fecha.getHours())}:${pad(fecha.getMinutes())}:${pad(fecha.getSeconds())}`;
+  }
+
+  // ==========================================
+  // LÓGICA REACTIVA DE COBRO (COMPUTEDS)
   // ==========================================
   metodosPagoPermitidos = computed(() => {
     const comanda = this.comandaSeleccionada();
@@ -331,6 +368,13 @@ export class Caja implements OnInit {
 
   cerrarModalImpresionCorte(): void {
     this.ticketGenerado.set(null);
+
+    // Si venía de un cierre extemporáneo, abre automáticamente la apertura para el turno de hoy
+    if (this.requiereAperturaPosterior()) {
+      this.requiereAperturaPosterior.set(false);
+      this.fondoForm.reset();
+      this.modalApertura.set(true);
+    }
   }
 
   ejecutarImpresion(): void {
@@ -362,6 +406,11 @@ export class Caja implements OnInit {
   }
 
   procesarCobro(): void {
+    if (this.turnoEsDeDiaAnterior()) {
+      this.toastService.showWarning('Debes cerrar el turno del día anterior antes de cobrar.');
+      return;
+    }
+
     const comanda = this.comandaSeleccionada();
     if (!comanda || !this.turnoActual() || !this.cobroValido()) {
       this.toastService.showError('Verifique los montos y el método de pago seleccionado');
@@ -470,7 +519,8 @@ export class Caja implements OnInit {
     this.cajaService.abrirTurno(payload).subscribe({
       next: (turno: any) => {
         const idTurno = turno?.id ?? turno?.Id ?? turno?.turnoId ?? turno?.TurnoId;
-        const turnoNormalizado = { ...turno, id: idTurno };
+        const fechaApertura = turno?.fechaApertura ?? turno?.FechaApertura ?? new Date().toISOString();
+        const turnoNormalizado = { ...turno, id: idTurno, fechaApertura };
 
         this.turnoActual.set(turnoNormalizado);
         this.modalApertura.set(false);
@@ -488,11 +538,20 @@ export class Caja implements OnInit {
   }
 
   abrirModalProveedor() { 
+    if (this.turnoEsDeDiaAnterior()) {
+      this.toastService.showWarning('Debes cerrar el turno del día anterior antes de registrar pagos a proveedores.');
+      return;
+    }
     this.proveedorForm.reset(); 
     this.modalProveedor.set(true); 
   }
   
   pagarProveedor(): void {
+    if (this.turnoEsDeDiaAnterior()) {
+      this.toastService.showWarning('Debes cerrar el turno del día anterior primero.');
+      return;
+    }
+
     if (this.proveedorForm.invalid) {
       this.proveedorForm.markAllAsTouched();
       return;
@@ -542,18 +601,30 @@ export class Caja implements OnInit {
     }
   
     this.procesando.set(true);
-    const payload = { 
+    const eraExtemporaneo = this.turnoEsDeDiaAnterior();
+
+    const payload: any = { 
       turnoId: this.turnoActual().id, 
       ...this.corteForm.value,
       efectivoReportado: Number(this.corteForm.value.efectivoReportado)
     };
+
+    // Si el turno es de un día anterior, mandamos la fecha correspondiente (23:59:59 de ese día)
+    if (eraExtemporaneo) {
+      payload.fechaCierre = this.formatearFechaLocalISO(this.fechaCierreCorrespondiente());
+    }
   
     this.cajaService.cerrarTurno(payload).subscribe({
       next: (ticket) => {
-        this.toastService.showSuccess('Caja cuadrada y cerrada exitosamente');
+        this.toastService.showSuccess(
+          eraExtemporaneo 
+            ? 'Corte pendiente cerrado. Ya puedes abrir el turno de hoy.' 
+            : 'Caja cuadrada y cerrada exitosamente'
+        );
         
         this.comandaParaImprimir.set(null);
         this.comandaParaEmplatado.set(null);
+        this.requiereAperturaPosterior.set(eraExtemporaneo);
         this.ticketGenerado.set(ticket); 
         
         this.modalCorte.set(false);

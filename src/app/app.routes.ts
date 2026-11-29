@@ -5,6 +5,7 @@ import { LoginComponent } from './pages/login/login';
 
 import { Home } from './pages/home/home';
 import { Almacenes } from './pages/almacenes/almacenes';
+import { Categorias } from './pages/categorias/categorias';
 import { Puestos } from './pages/puestos/puestos';
 import { Clientes } from './pages/clientes/clientes';
 import { Unidadmedidas } from './pages/unidadmedidas/unidadmedidas';
@@ -41,6 +42,7 @@ export const routes: Routes = [
       { path: '', component: Home },
       { path: 'catalogos/almacenes', component: Almacenes, data: { permiso: 'Almacenes' } },
       { path: 'catalogos/asistencias', component: Asistencia, data: { permiso: 'Checador' } },
+      { path: 'catalogos/categorias', component: Categorias, data: { permiso: 'Categorias' } },
       { path: 'catalogos/clientes', component: Clientes, data: { permiso: 'Clientes' } },
       { path: 'catalogos/empleados', component: Empleados, data: { permiso: 'Empleados' } },
       { path: 'catalogos/puestos', component: Puestos, data: { permiso: 'Puestos' } },

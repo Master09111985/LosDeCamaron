@@ -3,7 +3,7 @@
 <!-- ========================================== -->
 @if (turnoActual()) {
     <div class="flex justify-end gap-3 p-4 bg-[#0f172a] print:hidden">
-        <button (click)="abrirModalProveedor()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-lg shadow-orange-600/20 active:scale-95">
+        <button (click)="abrirModalProveedor()" [disabled]="turnoEsDeDiaAnterior()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-lg shadow-orange-600/20 active:scale-95 disabled:opacity-50">
             <mat-icon>local_shipping</mat-icon> Pagar Proveedor
         </button>
         <button (click)="abrirModalCorte()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-lg shadow-red-600/20 active:scale-95">
@@ -244,7 +244,7 @@
                     </div>
                 </div>
 
-                <button (click)="procesarCobro()" [disabled]="!cobroValido() || procesando()"
+                <button (click)="procesarCobro()" [disabled]="!cobroValido() || procesando() || turnoEsDeDiaAnterior()"
                         class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xl py-5 rounded-xl flex justify-center items-center gap-2 transition-all shadow-lg shadow-emerald-600/20 active:scale-95 disabled:opacity-50 disabled:active:scale-100">
                     @if (procesando()) {
                         <mat-icon class="animate-spin">refresh</mat-icon> PROCESANDO PAGO...
@@ -263,6 +263,54 @@
         }
     </div>
 </div>
+
+<!-- ========================================== -->
+<!-- MODAL DE BLOQUEO: CIERRE PENDIENTE ANTERIOR-->
+<!-- ========================================== -->
+@if (turnoEsDeDiaAnterior() && !modalCorte() && !ticketGenerado()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/90 backdrop-blur-md print:hidden">
+        <div class="bg-[#1e293b] w-full max-w-md rounded-2xl border-2 border-amber-500/70 p-6 shadow-2xl text-center">
+            
+            <div class="w-16 h-16 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                <mat-icon class="text-4xl">warning</mat-icon>
+            </div>
+
+            <h2 class="text-2xl font-black text-white mb-2">¡Caja Bloqueada!</h2>
+            <p class="text-amber-400 font-bold text-sm uppercase tracking-wide mb-4">
+                Corte Pendiente de Día Anterior
+            </p>
+
+            <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-4 text-left text-sm text-gray-300 space-y-2 mb-6">
+                <p>
+                    Se detectó un turno abierto del día 
+                    <span class="text-white font-bold">{{ turnoActual()?.fechaApertura | date:'dd/MM/yyyy' }}</span> 
+                    que no fue cerrado.
+                </p>
+                <p class="text-xs text-gray-400">
+                    Para evitar desviaciones de efectivo y mantener exactos tus reportes diarios, no puedes operar la caja de hoy hasta cerrar ese turno.
+                </p>
+                <div class="pt-2 border-t border-[#334155] text-xs text-amber-300 flex items-start gap-2">
+                    <mat-icon class="text-[16px] shrink-0 mt-0.5">event</mat-icon>
+                    <span>
+                        El cierre se registrará automáticamente con fecha del 
+                        <strong class="text-white">{{ fechaCierreCorrespondiente() | date:'dd/MM/yyyy HH:mm' }}</strong>.
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="button" (click)="cancelarApertura()" 
+                        class="flex-1 py-3 rounded-xl border border-gray-700 text-sm font-semibold hover:bg-gray-800 transition-colors text-gray-300">
+                    Salir
+                </button>
+                <button type="button" (click)="abrirModalCorte()" 
+                        class="flex-1 bg-amber-600 hover:bg-amber-500 transition-colors text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-amber-600/20">
+                    <mat-icon class="text-[18px]">lock</mat-icon> Hacer Corte Pendiente
+                </button>
+            </div>
+        </div>
+    </div>
+}
 
 <!-- ========================================== -->
 <!-- MODAL 1: APERTURA (Fondo Inicial)          -->
@@ -350,10 +398,24 @@
     <div class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm print:hidden">
         <div class="bg-[#1e293b] w-full max-w-md rounded-2xl border border-gray-700 shadow-2xl">
             <div class="p-6 border-b border-[#334155] flex justify-between items-center">
-                <h3 class="text-xl font-bold text-white">Cierre de Turno</h3>
+                <h3 class="text-xl font-bold text-white">
+                    {{ turnoEsDeDiaAnterior() ? 'Cierre Extemporáneo' : 'Cierre de Turno' }}
+                </h3>
                 <button (click)="modalCorte.set(false)" class="text-gray-400 hover:text-white transition-colors"><mat-icon>close</mat-icon></button>
             </div>
             <form [formGroup]="corteForm" (ngSubmit)="cerrarCaja()" class="p-6 space-y-4">
+                
+                <!-- Aviso de Cierre Extemporáneo -->
+                @if (turnoEsDeDiaAnterior()) {
+                    <div class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200 flex items-start gap-2">
+                        <mat-icon class="text-amber-400 text-[18px] shrink-0 mt-0.5">info</mat-icon>
+                        <div>
+                            <p class="font-bold text-amber-400 uppercase mb-0.5">Turno del {{ turnoActual()?.fechaApertura | date:'dd/MM/yyyy' }}</p>
+                            <p>Este corte se registrará con fecha de cierre <strong>{{ fechaCierreCorrespondiente() | date:'dd/MM/yyyy HH:mm' }}</strong>. Al terminar podrás abrir la caja del día de hoy.</p>
+                        </div>
+                    </div>
+                }
+
                 <div>
                     <label class="text-xs font-bold text-gray-400 uppercase block mb-1">Efectivo Físico Contado ($)</label>
                     <p class="text-xs text-gray-500 mb-2">Cuenta billetes y monedas del cajón y digita el total.</p>
@@ -365,7 +427,13 @@
                     <input type="password" formControlName="supervisorPassword" placeholder="Contraseña" class="w-full bg-[#0f172a] border border-[#334155] rounded-lg p-3 text-white outline-none focus:border-red-500 transition-colors">
                 </div>
                 <button type="submit" [disabled]="corteForm.invalid || procesando()" class="w-full mt-4 bg-red-600 hover:bg-red-500 transition-colors text-white font-bold py-3 rounded-xl disabled:opacity-50">
-                    {{ procesando() ? 'Calculando Cuadre...' : 'Realizar Corte' }}
+                    @if (procesando()) {
+                        Calculando Cuadre...
+                    } @else if (turnoEsDeDiaAnterior()) {
+                        Confirmar Corte del {{ turnoActual()?.fechaApertura | date:'dd/MM/yyyy' }}
+                    } @else {
+                        Realizar Corte
+                    }
                 </button>
             </form>
         </div>
