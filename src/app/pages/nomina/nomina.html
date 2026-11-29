@@ -2,9 +2,16 @@
 
     <!-- Header y Controles (Se ocultan al imprimir) -->
     <div class="print:hidden mb-6">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-white tracking-tight">Cálculo de Nómina</h1>
-            <p class="text-gray-400 text-sm mt-1">Generación de pago proporcional por minutos efectivos trabajados (Hora de entrada: 08:00 AM).</p>
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Cálculo de Nómina</h1>
+                <p class="text-gray-400 text-sm mt-1">Generación de pago proporcional por minutos efectivos trabajados e incidencias (Entrada: 08:00 AM).</p>
+            </div>
+
+            <button type="button" (click)="abrirModalIncidencia()"
+                    class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 px-5 rounded-lg flex items-center justify-center gap-2 transition-all shadow-lg shadow-amber-600/20 active:scale-95">
+                <mat-icon class="text-base">event_busy</mat-icon> Registrar Incidencia
+            </button>
         </div>
 
         <div class="bg-[#1a1a1a] rounded-xl border border-gray-800 p-6 shadow-2xl animate-slide-up">
@@ -58,26 +65,73 @@
                 <table class="w-full text-left border-collapse print:text-black">
                     <thead class="sticky top-0 bg-[#1a1a1a] z-10 border-b border-gray-800 print:bg-gray-100 print:border-gray-300">
                         <tr>
-                            <th class="px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap print:text-black">Empleado</th>
-                            <th class="px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Salario Base</th>
-                            <th class="px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap text-center print:text-black">Minutos Trabajados</th>
-                            <th class="px-6 py-4 text-xs font-semibold text-red-400 uppercase tracking-wider whitespace-nowrap text-center print:text-black">Retardos</th>
-                            <th class="px-6 py-4 text-xs font-semibold text-red-400 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Desc. Retardo</th>
-                            <th class="px-6 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Pago x Minuto</th>
-                            <th class="px-6 py-4 text-xs font-semibold text-emerald-500 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Total a Pagar</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap print:text-black">Empleado</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Salario Base</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap text-center print:text-black">Min. Efectivos</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-amber-400 uppercase tracking-wider whitespace-nowrap print:text-black">Incidencias</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-red-400 uppercase tracking-wider whitespace-nowrap text-center print:text-black">Retardos</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-red-400 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Desc. Retardo</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-cyan-400 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Prima Vac.</th>
+                            <th class="px-4 py-4 text-xs font-semibold text-emerald-500 uppercase tracking-wider whitespace-nowrap text-right print:text-black">Total a Pagar</th>
                         </tr>
                     </thead>
+
                     <tbody class="divide-y divide-gray-800 print:divide-gray-300">
                         @for (fila of reportes(); track fila.empleadoId) {
                             <tr class="hover:bg-gray-800/20 transition-colors print:hover:bg-transparent">
-                                <td class="px-6 py-4 text-sm font-medium text-white print:text-black">{{ fila.nombreEmpleado }}</td>
-                                <td class="px-6 py-4 text-sm text-right">${{ fila.salarioSemanal | number:'1.2-2' }}</td>
-                                <td class="px-6 py-4 text-sm text-center">
-                                    <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 print:bg-transparent print:border-none print:text-black">
-                                        {{ fila.totalMinutosTrabajados }} min
-                                    </span>
+                                <td class="px-4 py-4 text-sm font-medium text-white print:text-black">
+                                    <div class="flex items-center gap-2">
+                                        <span>{{ fila.nombreEmpleado }}</span>
+                                        <button type="button"
+                                                (click)="abrirModalIncidencia(fila.empleadoId)"
+                                                title="Agregar incidencia a {{ fila.nombreEmpleado }}"
+                                                class="print:hidden p-1 rounded-md bg-gray-800 hover:bg-amber-600/30 text-gray-400 hover:text-amber-400 transition-colors">
+                                            <mat-icon class="text-[16px] leading-none">add</mat-icon>
+                                        </button>
+                                    </div>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-center">
+
+                                <td class="px-4 py-4 text-sm text-right text-gray-300 print:text-black">
+                                    ${{ fila.salarioSemanal | number:'1.2-2' }}
+                                </td>
+
+                                <td class="px-4 py-4 text-sm text-center">
+                                    <div class="flex flex-col items-center gap-1">
+                                        <span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 print:bg-transparent print:border-none print:text-black">
+                                            {{ fila.totalMinutosTrabajados }} min
+                                        </span>
+                                        @if (fila.minutosIncidenciasPagadas > 0) {
+                                            <span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 print:bg-transparent print:border-none print:text-black">
+                                                +{{ fila.minutosIncidenciasPagadas }} inc.
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+
+                                <!-- Badges de Incidencias -->
+                                <td class="px-4 py-4 text-xs">
+                                    @if (fila.incidencias && fila.incidencias.length > 0) {
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @for (inc of fila.incidencias; track inc.id) {
+                                                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full border font-medium print:bg-transparent print:border-gray-400 print:text-black"
+                                                      [ngClass]="getBadgeClass(inc.tipoIncidencia)"
+                                                      [title]="(inc.folioImss ? 'Folio IMSS: ' + inc.folioImss + ' | ' : '') + (inc.comentarios || '')">
+                                                    <span>{{ inc.nombreTipo }} ({{ inc.diasAplicados }}d)</span>
+                                                    <button type="button"
+                                                            (click)="eliminarIncidencia(inc, fila.nombreEmpleado)"
+                                                            class="print:hidden hover:text-white ml-0.5 leading-none"
+                                                            title="Eliminar incidencia">
+                                                        &times;
+                                                    </button>
+                                                </span>
+                                            }
+                                        </div>
+                                    } @else {
+                                        <span class="text-gray-600 print:text-gray-400">—</span>
+                                    }
+                                </td>
+
+                                <td class="px-4 py-4 text-sm text-center">
                                     <span class="px-2.5 py-1 text-xs font-medium rounded-full border print:bg-transparent print:border-none print:text-black"
                                           [class.bg-red-500/10]="fila.minutosRetardo > 0"
                                           [class.text-red-400]="fila.minutosRetardo > 0"
@@ -88,15 +142,24 @@
                                         {{ fila.minutosRetardo }} min
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-sm font-medium text-red-400 text-right print:text-black">
+
+                                <td class="px-4 py-4 text-sm font-medium text-red-400 text-right print:text-black">
                                     -${{ fila.descuentoRetardos | number:'1.2-2' }}
                                 </td>
-                                <td class="px-6 py-4 text-sm text-gray-400 text-right print:text-gray-600">${{ fila.pagoPorMinuto | number:'1.4-4' }}</td>
-                                <td class="px-6 py-4 text-base font-black text-emerald-400 text-right print:text-black">${{ fila.totalAPagar | number:'1.2-2' }}</td>
+
+                                <td class="px-4 py-4 text-sm font-medium text-right print:text-black"
+                                    [class.text-cyan-400]="fila.primaVacacional > 0"
+                                    [class.text-gray-600]="fila.primaVacacional === 0">
+                                    {{ fila.primaVacacional > 0 ? ('+$' + (fila.primaVacacional | number:'1.2-2')) : '$0.00' }}
+                                </td>
+
+                                <td class="px-4 py-4 text-base font-black text-emerald-400 text-right print:text-black">
+                                    ${{ fila.totalAPagar | number:'1.2-2' }}
+                                </td>
                             </tr>
                         } @empty {
                             <tr>
-                                <td colspan="7" class="px-6 py-12 text-center">
+                                <td colspan="8" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center justify-center text-gray-500">
                                         <mat-icon class="text-base mb-4 opacity-50">receipt_long</mat-icon>
                                         <p class="text-lg">No hay datos para mostrar</p>
@@ -105,8 +168,157 @@
                             </tr>
                         }
                     </tbody>
+
+                    <!-- Fila de Totales Generales -->
+                    @if (reportes().length > 0) {
+                        @let tot = totalesGenerales();
+                        <tfoot class="sticky bottom-0 bg-[#1a1a1a] border-t-2 border-gray-700 font-bold print:static print:bg-gray-100 print:border-t-2 print:border-black">
+                            <tr>
+                                <td class="px-4 py-4 text-xs uppercase tracking-wider text-white print:text-black">
+                                    Total General ({{ reportes().length }} emp.)
+                                </td>
+
+                                <td class="px-4 py-4 text-sm text-right text-gray-300 print:text-black">
+                                    ${{ tot.salarioBase | number:'1.2-2' }}
+                                </td>
+
+                                <td class="px-4 py-4 text-xs text-center text-blue-400 print:text-black">
+                                    {{ tot.minutosTrabajados }} min
+                                    @if (tot.minutosIncidencias > 0) {
+                                        <span class="block text-emerald-400 print:text-black">+{{ tot.minutosIncidencias }} inc.</span>
+                                    }
+                                </td>
+
+                                <td class="px-4 py-4 text-xs text-gray-500">—</td>
+
+                                <td class="px-4 py-4 text-xs text-center text-red-400 print:text-black">
+                                    {{ tot.minutosRetardo }} min
+                                </td>
+
+                                <td class="px-4 py-4 text-sm text-right text-red-400 print:text-black">
+                                    -${{ tot.descuentoRetardos | number:'1.2-2' }}
+                                </td>
+
+                                <td class="px-4 py-4 text-sm text-right text-cyan-400 print:text-black">
+                                    +${{ tot.primaVacacional | number:'1.2-2' }}
+                                </td>
+
+                                <td class="px-4 py-4 text-lg font-black text-emerald-400 text-right print:text-black">
+                                    ${{ tot.totalAPagar | number:'1.2-2' }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    }
                 </table>
             </div>
         </div>
     }
 </div>
+
+<!-- MODAL: REGISTRAR INCIDENCIA -->
+@if (modalIncidencia()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm animate-fade-in print:hidden">
+        <div class="bg-[#1a1a1a] w-full max-w-md rounded-2xl border border-gray-800 shadow-2xl overflow-hidden animate-slide-up">
+            
+            <!-- Header Modal -->
+            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-amber-900/10">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <mat-icon class="text-amber-400">event_busy</mat-icon> Registrar Incidencia
+                </h3>
+                <button type="button" (click)="cerrarModalIncidencia()" class="text-gray-500 hover:text-white transition-colors">
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+
+            <!-- Formulario -->
+            <form [formGroup]="incidenciaForm" (ngSubmit)="guardarIncidencia()">
+                <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+
+                    <!-- Empleado -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Empleado</label>
+                        <select formControlName="empleadoId"
+                                class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 transition-colors text-white">
+                            <option value="" disabled>Seleccione un empleado...</option>
+                            @for (emp of empleados(); track emp.id) {
+                                <option [value]="emp.id">{{ emp.nombre }}</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Tipo de Incidencia -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Tipo de Incidencia</label>
+                        <select formControlName="tipoIncidencia"
+                                class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 transition-colors text-white">
+                            <option value="" disabled>Seleccione el tipo...</option>
+                            @for (tipo of tiposIncidencia; track tipo.id) {
+                                <option [value]="tipo.id">{{ tipo.nombre }}</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Fechas -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Fecha Inicio</label>
+                            <input type="date" formControlName="fechaInicio"
+                                   class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 transition-colors text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Fecha Fin</label>
+                            <input type="date" formControlName="fechaFin"
+                                   class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 transition-colors text-white">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-500 -mt-2">Los domingos se excluyen automáticamente del cálculo.</p>
+
+                    <!-- Check Prima Vacacional (Solo si es Vacaciones) -->
+                    @if (esVacaciones()) {
+                        <label class="flex items-start gap-3 p-3 rounded-xl bg-cyan-950/30 border border-cyan-500/30 cursor-pointer">
+                            <input type="checkbox" formControlName="pagarPrimaVacacional"
+                                   class="mt-1 h-4 w-4 rounded border-gray-600 accent-cyan-500">
+                            <div>
+                                <span class="text-sm font-bold text-cyan-300 block">Sumar Prima Vacacional (25%)</span>
+                                <span class="text-xs text-gray-400">Calcula y agrega automáticamente el 25% extra sobre los días de vacaciones.</span>
+                            </div>
+                        </label>
+                    }
+
+                    <!-- Folio IMSS (Solo si es Incapacidad) -->
+                    @if (esIncapacidad()) {
+                        <div>
+                            <label class="block text-xs font-bold text-purple-400 uppercase tracking-widest mb-1">Folio IMSS (Opcional)</label>
+                            <input type="text" formControlName="folioImss" placeholder="Ej. AB123456"
+                                   class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-purple-500 transition-colors text-white">
+                        </div>
+                    }
+
+                    <!-- Comentarios -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Comentarios (Opcional)</label>
+                        <textarea formControlName="comentarios" rows="2" placeholder="Motivo o nota adicional..."
+                                  class="w-full bg-[#111] border border-gray-700 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 transition-colors text-white resize-none"></textarea>
+                    </div>
+
+                </div>
+
+                <!-- Footer Modal -->
+                <div class="p-6 bg-gray-900/50 flex gap-3 border-t border-gray-800">
+                    <button type="button" (click)="cerrarModalIncidencia()"
+                            class="flex-1 py-2.5 rounded-lg border border-gray-700 text-sm font-semibold hover:bg-gray-800 transition-colors text-gray-300">
+                        Cancelar
+                    </button>
+                    <button type="submit" [disabled]="incidenciaForm.invalid || guardandoIncidencia()"
+                            class="flex-1 py-2.5 flex justify-center items-center gap-2 rounded-lg bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 shadow-lg shadow-amber-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        @if (guardandoIncidencia()) {
+                            <mat-icon class="animate-spin text-base">refresh</mat-icon> Guardando...
+                        } @else {
+                            <mat-icon class="text-base">save</mat-icon> Guardar
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
