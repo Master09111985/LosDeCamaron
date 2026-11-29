@@ -53,14 +53,22 @@
                             <span class="text-gray-300 font-bold ml-2 uppercase text-sm">{{ comanda.tipoPedido }}</span>
                         </div>
                     
-                        <!-- Derecha: Precio y Botón de Imprimir -->
-                        <div class="flex items-center gap-3">
-                            <span class="text-emerald-400 font-black text-lg">${{ comanda.total | number:'1.2-2' }}</span>
+                        <!-- Derecha: Precio y Botones de Imprimir -->
+                        <div class="flex items-center gap-2">
+                            <span class="text-emerald-400 font-black text-lg mr-1">${{ comanda.total | number:'1.2-2' }}</span>
                             
+                            <!-- Botón 1: Imprimir Cuenta (con precios) -->
                             <button (click)="imprimirTicketComanda(comanda, $event)" 
                                     class="p-1.5 bg-gray-700/50 hover:bg-blue-600 text-gray-300 hover:text-white rounded-md transition-colors" 
                                     title="Imprimir Cuenta">
                                 <mat-icon class="text-[18px]">print</mat-icon>
+                            </button>
+
+                            <!-- Botón 2: Imprimir Ticket de Emplatado (por platos, sin precios) -->
+                            <button (click)="imprimirTicketEmplatado(comanda, $event)" 
+                                    class="p-1.5 bg-gray-700/50 hover:bg-amber-600 text-gray-300 hover:text-white rounded-md transition-colors" 
+                                    title="Imprimir Ticket de Emplatado">
+                                <mat-icon class="text-[18px]">room_service</mat-icon>
                             </button>
                         </div>
                     </div>
@@ -449,6 +457,78 @@
 }
 
 <!-- ========================================== -->
+<!-- MODAL DE PREVIEW: TICKET DE EMPLATADO      -->
+<!-- ========================================== -->
+@if (comandaParaEmplatado(); as e) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm animate-fade-in print:hidden">
+        <div class="bg-[#1e293b] p-6 md:p-8 rounded-2xl flex flex-col items-center border border-[#334155] shadow-2xl animate-slide-up max-w-sm w-full max-h-[90vh] overflow-hidden">
+            
+            <div class="w-full flex justify-between items-center mb-6 shrink-0">
+                <h3 class="text-white font-bold text-lg">Vista Previa: Emplatado</h3>
+                <button (click)="cerrarModalImpresionEmplatado()" class="text-gray-400 hover:text-white transition-colors">
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+
+            <!-- Previsualización Visual -->
+            <div class="bg-white text-black p-6 rounded shadow-lg w-full font-mono text-xs overflow-y-auto custom-scrollbar">
+                <div class="text-center mb-3">
+                    <h1 class="text-lg font-black uppercase">Los De Camarón</h1>
+                    <p class="bg-black text-white font-bold py-1 my-1 text-xs uppercase">TICKET DE EMPLATADO</p>
+                    <p class="font-bold text-sm uppercase">COMANDA #{{ e.id }}</p>
+                    <p class="text-[11px] font-bold uppercase">{{ e.tipoPedido }}</p>
+                    <p class="text-[10px]">{{ e.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</p>
+                </div>
+
+                <div class="border-t border-b border-dashed border-black py-2 text-[11px] space-y-0.5 text-left mb-3">
+                    @if (e.numeroMesa) {
+                        <p><span class="font-bold">Mesa:</span> {{ e.numeroMesa }}</p>
+                    }
+                    @if (e.clienteNombre || e.nombreClienteLlevar) {
+                        <p><span class="font-bold">Cliente:</span> {{ e.clienteNombre || e.nombreClienteLlevar }}</p>
+                    }
+                    @if (e.plataformaNombre) {
+                        <p><span class="font-bold">Plataforma:</span> {{ e.plataformaNombre }}</p>
+                    }
+                </div>
+
+                <!-- Platillos agrupados por plato (SIN PRECIOS) -->
+                <div class="space-y-3">
+                    @for (plato of getPlatosUnicos(e); track plato) {
+                        <div>
+                            <p class="font-bold text-center border-b border-dashed border-gray-400 pb-0.5 mb-1">
+                                --- PLATO {{ plato }} ---
+                            </p>
+                            @for (detalle of getDetallesPorPlato(e, plato); track detalle.id) {
+                                <div class="py-1 border-b border-dotted border-gray-300 last:border-0">
+                                    <p class="font-bold text-xs">{{ detalle.cantidad }}x {{ detalle.platilloNombre }}</p>
+                                    @if (detalle.notas) {
+                                        <p class="text-[11px] italic pl-3">* {{ detalle.notas }}</p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="text-center text-[10px] font-bold mt-4 pt-2 border-t border-dashed border-black">
+                    <p>-- FIN TICKET EMPLATADO --</p>
+                </div>
+            </div>
+
+            <div class="mt-6 flex gap-4 w-full shrink-0">
+                <button (click)="cerrarModalImpresionEmplatado()" class="flex-1 py-3 rounded-xl border border-[#334155] text-sm font-semibold hover:bg-gray-800 transition-colors text-gray-300">
+                    Cancelar
+                </button>
+                <button (click)="ejecutarImpresion()" class="flex-1 py-3 flex justify-center items-center gap-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 shadow-lg shadow-amber-600/20 transition-all">
+                    <mat-icon class="text-[20px]">print</mat-icon> Imprimir
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ========================================== -->
 <!-- MODAL DE PREVIEW: TICKET CORTE DE CAJA     -->
 <!-- ========================================== -->
 @if (ticketGenerado(); as t) {
@@ -702,6 +782,49 @@
         <div class="text-center text-[10px] mt-6">
             <p>¡Gracias por su preferencia!</p>
             <p>Vuelva pronto</p>
+        </div>
+    }
+
+    <!-- TICKET 4: TICKET DE EMPLATADO (Botón Bandeja) -->
+    @if (comandaParaEmplatado(); as e) {
+        <div class="text-center mb-2">
+            <h1 class="text-lg font-black uppercase">Los De Camarón</h1>
+            <p class="font-bold text-sm uppercase border-y border-black py-1 my-1">TICKET DE EMPLATADO</p>
+            <p class="font-bold text-sm uppercase">COMANDA #{{ e.id }}</p>
+            <p class="text-xs font-bold uppercase">{{ e.tipoPedido }}</p>
+            <p class="text-[10px]">{{ e.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</p>
+        </div>
+
+        <div class="border-b border-black border-dashed mb-2 pb-2 text-xs text-left space-y-0.5">
+            @if (e.numeroMesa) {
+                <p><span class="font-bold">Mesa:</span> {{ e.numeroMesa }}</p>
+            }
+            @if (e.clienteNombre || e.nombreClienteLlevar) {
+                <p><span class="font-bold">Cliente:</span> {{ e.clienteNombre || e.nombreClienteLlevar }}</p>
+            }
+            @if (e.plataformaNombre) {
+                <p><span class="font-bold">Plataforma:</span> {{ e.plataformaNombre }}</p>
+            }
+        </div>
+
+        <div class="mb-3 space-y-3">
+            @for (plato of getPlatosUnicos(e); track plato) {
+                <div>
+                    <p class="font-bold text-center text-xs mb-1">--- PLATO {{ plato }} ---</p>
+                    @for (detalle of getDetallesPorPlato(e, plato); track detalle.id) {
+                        <div class="py-1 border-b border-black border-dotted last:border-0">
+                            <p class="font-bold text-xs">{{ detalle.cantidad }}x {{ detalle.platilloNombre }}</p>
+                            @if (detalle.notas) {
+                                <p class="text-[11px] italic pl-2">* {{ detalle.notas }}</p>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="border-t border-black border-dashed pt-2 mt-4 text-center text-[10px] font-bold">
+            <p>-- FIN TICKET EMPLATADO --</p>
         </div>
     }
 </div>

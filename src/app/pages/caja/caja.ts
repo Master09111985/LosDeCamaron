@@ -34,7 +34,8 @@ export class Caja implements OnInit {
   private fb = inject(FormBuilder);
 
   // Estados Base
-  comandaParaImprimir = signal<ComandaDto | null>(null); 
+  comandaParaImprimir = signal<ComandaDto | null>(null);
+  comandaParaEmplatado = signal<ComandaDto | null>(null);
   comandasPorCobrar = signal<ComandaDto[]>([]);
   metodosPagoDb = signal<MetodoPagos[]>([]);
   proveedoresDb = signal<any[]>([]); 
@@ -316,11 +317,16 @@ export class Caja implements OnInit {
   // ==========================================
   cerrarModalImpresion(): void {
     this.comandaParaImprimir.set(null);
+    this.comandaParaEmplatado.set(null);
     this.ticketGenerado.set(null);
   }
 
   cerrarModalImpresionComanda(): void {
     this.comandaParaImprimir.set(null);
+  }
+
+  cerrarModalImpresionEmplatado(): void {
+    this.comandaParaEmplatado.set(null);
   }
 
   cerrarModalImpresionCorte(): void {
@@ -333,8 +339,26 @@ export class Caja implements OnInit {
 
   imprimirTicketComanda(comanda: ComandaDto, event: Event): void {
     event.stopPropagation();
-    this.ticketGenerado.set(null); 
-    this.comandaParaImprimir.set(comanda); // Abre el modal de vista previa de comanda
+    this.ticketGenerado.set(null);
+    this.comandaParaEmplatado.set(null);
+    this.comandaParaImprimir.set(comanda);
+  }
+
+  imprimirTicketEmplatado(comanda: ComandaDto, event: Event): void {
+    event.stopPropagation();
+    this.ticketGenerado.set(null);
+    this.comandaParaImprimir.set(null);
+    this.comandaParaEmplatado.set(comanda);
+  }
+
+  getPlatosUnicos(comanda: ComandaDto): number[] {
+    if (!comanda?.detalles) return [];
+    return [...new Set(comanda.detalles.map(d => d.numeroPlato || 1))].sort((a, b) => a - b);
+  }
+
+  getDetallesPorPlato(comanda: ComandaDto, platoNum: number) {
+    if (!comanda?.detalles) return [];
+    return comanda.detalles.filter(d => (d.numeroPlato || 1) === platoNum);
   }
 
   procesarCobro(): void {
@@ -528,7 +552,8 @@ export class Caja implements OnInit {
       next: (ticket) => {
         this.toastService.showSuccess('Caja cuadrada y cerrada exitosamente');
         
-        this.comandaParaImprimir.set(null); 
+        this.comandaParaImprimir.set(null);
+        this.comandaParaEmplatado.set(null);
         this.ticketGenerado.set(ticket); 
         
         this.modalCorte.set(false);
