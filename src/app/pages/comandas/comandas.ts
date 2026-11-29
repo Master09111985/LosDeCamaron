@@ -73,10 +73,6 @@ export class Comandas implements OnInit {
     return this.carrito().reduce((acc, item) => acc + item.subtotal, 0);
   });
 
-  // --- SEÑALES PARA LA IMPRESIÓN DEL TICKET ---
-  datosTicket = signal<any>(null);
-  fechaImpresion = signal<Date>(new Date());
-
   comandaForm: FormGroup = this.fb.group({
     tipoPedido: [1, Validators.required],
     numeroMesa: [''],
@@ -98,12 +94,6 @@ export class Comandas implements OnInit {
 
   getItemsPorPlato(platoNum: number) {
     return this.carrito().filter(item => item.numeroPlato === platoNum);
-  }
-
-  // Helper para el ticket de impresión
-  getItemsParaTicket(platoNum: number): ItemCarrito[] {
-    if (!this.datosTicket()) return [];
-    return this.datosTicket().items.filter((i: ItemCarrito) => i.numeroPlato === platoNum);
   }
 
   cargarCatalogos(): void {
@@ -270,33 +260,13 @@ export class Comandas implements OnInit {
     };
 
     this.comandaService.crearComanda(nuevaComanda).subscribe({
-      next: (res) => {
-        this.toastService.showSuccess('Comanda generada y lista para cobro');
-        
-        // 1. PREPARAR DATOS PARA EL TICKET
-        this.fechaImpresion.set(new Date());
-        this.datosTicket.set({
-          id: res.comandaId,
-          tipoPedidoLabel: this.tiposPedido.find(t => t.value === tipoPedidoNum)?.label,
-          numeroMesa: formValue.numeroMesa,
-          cliente: formValue.nombreClienteLlevar || this.clienteEncontrado()?.nombre,
-          items: [...this.carrito()],
-          total: this.totalComanda(),
-          platosUnicos: [...new Set(this.carrito().map(i => i.numeroPlato))].sort((a,b)=>a-b)
-        });
-
-        // 2. DISPARAR IMPRESIÓN (Pequeño retraso para que Angular dibuje el DOM oculto del ticket)
-        setTimeout(() => {
-          window.print();
-          
-          // 3. LIMPIAR TODO DESPUÉS DE MANDAR A IMPRIMIR
-          this.carrito.set([]);
-          this.platoActivo.set(1); 
-          this.clienteEncontrado.set(null); 
-          this.comandaForm.reset({ tipoPedido: 1 });
-          this.guardando.set(false);
-          this.datosTicket.set(null);
-        }, 200);
+      next: () => {
+        this.toastService.showSuccess('Comanda generada y enviada a caja');
+        this.carrito.set([]);
+        this.platoActivo.set(1); 
+        this.clienteEncontrado.set(null); 
+        this.comandaForm.reset({ tipoPedido: 1 });
+        this.guardando.set(false);
       },
       error: (err) => {
         console.error(err);
