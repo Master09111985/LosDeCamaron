@@ -1,0 +1,12 @@
+ ...osting.ZGlzdFxMb3NEZUNhbWFyb25cYnJvd3Nlcg.cache |  14 [32m+[m[31m-[m
+ src/app/app.routes.ts                              |   2 [32m+[m
+ src/app/interfaces/categoria.interface.ts          |  12 [32m+[m
+ src/app/pages/caja/caja.html                       | 205 [32m++++++++++[m[31m-[m
+ src/app/pages/caja/caja.ts                         | 120 [32m++++++[m[31m-[m
+ src/app/pages/categorias/categorias.css            |  25 [32m++[m
+ src/app/pages/categorias/categorias.html           | 162 [32m+++++++++[m
+ src/app/pages/categorias/categorias.ts             | 143 [32m++++++++[m
+ src/app/pages/comandas/comandas.html               | 389 [32m+++++++++[m[31m------------[m
+ src/app/pages/comandas/comandas.ts                 |  44 [32m+[m[31m--[m
+ src/app/services/categoria.service.ts              |  34 [32m++[m
+ 11 files changed, 861 insertions(+), 289 deletions(-)

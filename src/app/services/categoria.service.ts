@@ -10,25 +10,25 @@ import { Categoria, CrearCategoriaDto } from '../interfaces/categoria.interface'
 export class CategoriaService {
   private env: string = environment.someeUrl;
   private http = inject(HttpClient);
-  private apiUrl = `${this.env}categoria`;
+  private apiUrl = `${this.env}Categoria`;
 
   getCategorias(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>(`${this.apiUrl}/listar`);
+    return this.http.get<Categoria[]>(`${this.apiUrl}/listarcategorias`);
   }
 
   getCategoriasActivas(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>(`${this.apiUrl}/activas`);
+    return this.http.get<Categoria[]>(`${this.apiUrl}/listarcategoriasactivas`);
   }
 
   crearCategoria(categoria: CrearCategoriaDto): Observable<Categoria> {
-    return this.http.post<Categoria>(`${this.apiUrl}/crear`, categoria);
+    return this.http.post<Categoria>(`${this.apiUrl}/crearcategoria`, categoria);
   }
 
   actualizarCategoria(id: number, categoria: Categoria): Observable<any> {
-    return this.http.put<any>(`${this.apiUrl}/actualizar/${id}`, categoria);
+    return this.http.patch<any>(`${this.apiUrl}/${id}`, categoria);
   }
 
   borrarCategoria(id: number): Observable<any> {
-    return this.http.delete<any>(`${this.apiUrl}/eliminar/${id}`);
+    return this.http.delete<any>(`${this.apiUrl}/${id}`);
   }
 }
