@@ -72,6 +72,9 @@
                                 @if (tienePermiso('Almacenes')) {
                                     <a routerLink="/catalogos/almacenes" routerLinkActive="text-blue-500 font-semibold border-blue-600" class="block text-gray-500 text-sm hover:text-gray-300 transition-colors cursor-pointer pl-4 py-1 border-l-2 border-transparent">Almacenes</a>
                                 }
+                                @if (tienePermiso('Categorias')) {
+                                    <a routerLink="/catalogos/categorias" routerLinkActive="text-blue-500 font-semibold border-blue-600" class="block text-gray-500 text-sm hover:text-gray-300 transition-colors cursor-pointer pl-4 py-1 border-l-2 border-transparent">Categorías</a>
+                                }
                                 @if (tienePermiso('Checador')) {
                                     <a routerLink="/catalogos/asistencias" routerLinkActive="text-blue-500 font-semibold border-blue-600" class="block text-gray-500 text-sm hover:text-gray-300 transition-colors cursor-pointer pl-4 py-1 border-l-2 border-transparent">Checador</a>
                                 }
