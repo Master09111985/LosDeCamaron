@@ -4,28 +4,8 @@
     display: none;
   }
 }
-
-/* Configuramos la vista exclusiva para la impresora */
-@media print {
-  /* Ocultamos todo el layout de Angular, modales y botones gracias a print:hidden de Tailwind */
-  
-  /* Aseguramos que solo el contenedor de impresión sea visible */
-  .ticket-impresion, .ticket-impresion * {
-    visibility: visible;
-  }
-  
-  .ticket-impresion {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 80mm; /* 80mm o 58mm dependiendo de tu impresora térmica */
-    padding: 0;
-    margin: 0;
-    color: black; /* Forzamos color negro para impresión térmica */
-  }
   
   /* Para impresoras térmicas, eliminamos márgenes de página del navegador */
   @page {
     margin: 0;
   }
-}

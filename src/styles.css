@@ -1,16 +1,25 @@
 @import "tailwindcss";
 
+/* Ocultamos los tickets de caja en la vista normal de pantalla */
+@media screen {
+  .ticket-impresion {
+    display: none;
+  }
+}
+
 @media print {
   /* 1. Ocultamos absolutamente TODO (incluyendo el menú lateral) */
   body * {
     visibility: hidden !important;
   }
   
-  /* 2. Hacemos visible el GAFETE y el REPORTE DE NÓMINA */
+  /* 2. Hacemos visible el GAFETE, el REPORTE DE NÓMINA y los TICKETS DE CAJA */
   #printable-badge, 
   #printable-badge *,
   #reporte-nomina-impresion,
-  #reporte-nomina-impresion * {
+  #reporte-nomina-impresion *,
+  .ticket-impresion,
+  .ticket-impresion * {
     visibility: visible !important;
   }
 
@@ -30,17 +39,15 @@
 
   /* 4. Estilos de impresión para el REPORTE DE NÓMINA */
   #reporte-nomina-impresion {
-    position: fixed !important; /* Lo saca del flujo y elimina el espacio del menú lateral */
+    position: absolute !important;
     left: 0 !important;
     top: 0 !important;
     width: 100% !important;
-    max-width: 100% !important;
     height: auto !important;
     overflow: visible !important;
     background-color: white !important;
     color: black !important;
-    padding: 0.8cm !important;
-    box-sizing: border-box !important;
+    padding: 1cm !important;
   }
 
   #reporte-nomina-impresion .overflow-auto {
@@ -50,17 +57,28 @@
 
   #reporte-nomina-impresion table {
     width: 100% !important;
-    table-layout: auto !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
   }
 
   #reporte-nomina-impresion th,
   #reporte-nomina-impresion td {
-    padding: 5px 3px !important;
-    white-space: normal !important; /* Permite que encabezados largos se ajusten en 2 líneas */
+    padding: 6px 4px !important;
+  }
+
+  /* 5. Estilos de impresión para los TICKETS DE CAJA */
+  .ticket-impresion {
+    display: block !important;
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 80mm !important; /* Cambia a 58mm si tu impresora térmica es angosta */
+    background-color: white !important;
+    color: black !important;
+    padding: 2mm !important;
+    margin: 0 !important;
   }
   
-  /* 5. Quitamos márgenes por defecto del navegador */
+  /* 6. Quitamos márgenes por defecto del navegador */
   @page {
     margin: 0;
   }
